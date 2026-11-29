@@ -408,7 +408,7 @@
             <span>新增排課</span>
           </button>
 
-          <!-- User Settings Button (Dark mode, Themes, Font Size, Reminder Settings integrated here) -->
+          <!-- User Settings Button -->
           <button
             @click="showSettingsModal = true"
             class="btn-glass w-10 h-10 rounded-2xl flex items-center justify-center text-slate-700 dark:text-slate-200"
@@ -457,7 +457,7 @@
         <!-- ==================== TAB 1: CLIENTS & WORKOUT LOGS ==================== -->
         <div v-if="currentTab === 'clients'" key="tab-clients">
           <transition name="page-fade" mode="out-in">
-            <!-- Empty State (Clean start, zero dummy data) -->
+            <!-- Empty State -->
             <div v-if="clients.length === 0" key="empty" class="ios-glass rounded-3xl p-8 sm:p-12 text-center mt-6">
               <div class="w-16 h-16 mx-auto rounded-3xl btn-theme flex items-center justify-center text-3xl mb-4 shadow-lg">
                 🏋️
@@ -669,7 +669,14 @@
                       </div>
                     </div>
 
-                    <div class="flex items-center gap-2 shrink-0">
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button
+                        @click.stop="openSingleLogTextModal(log, activeClient, idx)"
+                        class="btn-glass px-2.5 py-1.5 rounded-xl text-xs font-bold theme-text"
+                        title="匯出當次訓練日誌純文字（不含圖表與檔案）"
+                      >
+                        📝 文字匯出
+                      </button>
                       <button
                         @click.stop="openLogModal(log)"
                         class="btn-glass px-2.5 py-1.5 rounded-xl text-xs font-bold"
@@ -763,7 +770,7 @@
 
         <!-- ==================== TAB 2: SCHEDULE CALENDAR & CALENDAR SYNC ==================== -->
         <div v-else-if="currentTab === 'schedule'" key="tab-schedule" class="space-y-5">
-          <!-- Tomorrow Reminder Quick Card (if tomorrow has classes) -->
+          <!-- Tomorrow Reminder Quick Card -->
           <section
             v-if="tomorrowSchedules.length > 0"
             class="ios-glass rounded-3xl p-4 border-2 theme-border flex flex-wrap items-center justify-between gap-3"
@@ -928,7 +935,6 @@
                 </div>
 
                 <div class="flex items-center gap-2 flex-wrap shrink-0">
-                  <!-- Cross-Platform Calendar Sync Button -->
                   <button
                     @click="openSyncModal(item)"
                     class="btn-theme px-3.5 py-2 rounded-2xl text-xs font-extrabold flex items-center gap-1.5"
@@ -990,7 +996,7 @@
       </div>
     </nav>
 
-    <!-- ==================== MODAL 1: User Settings (Dark Mode, Themes, Font Size 100%-200%, Tomorrow Reminder) ==================== -->
+    <!-- ==================== MODAL 1: User Settings ==================== -->
     <transition name="modal-pop">
       <div v-if="showSettingsModal" @click.self="showSettingsModal = false" class="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="modal-box ios-glass-strong rounded-3xl w-full max-w-md p-6 space-y-4 max-h-[90vh] overflow-y-auto">
@@ -1138,7 +1144,7 @@
             </div>
           </div>
 
-          <!-- NEW: Cross-Device Real-Time Cloud Sync (Firebase RTDB REST) -->
+          <!-- Cross-Device Real-Time Cloud Sync -->
           <div class="p-4 rounded-2xl bg-white/50 dark:bg-slate-900/50 space-y-3 border theme-border">
             <div class="flex items-center justify-between gap-2">
               <div>
@@ -1213,7 +1219,7 @@
                 <button
                   @click="forcePullFromCloud"
                   type="button"
-                  class="btn-glass py-1.5 px-2.5 rounded-xl text-[0.72rem] font-bold"
+                  class="btn-glass flex-1 py-1.5 px-2.5 rounded-xl text-[0.72rem] font-bold"
                 >
                   ⬇️ 從雲端拉取
                 </button>
@@ -1248,7 +1254,7 @@
             <button @click="showClientModal = false" class="btn-glass w-8 h-8 rounded-xl text-sm font-bold">✕</button>
           </div>
 
-          <!-- NEW FEATURE 2: Renewal / Add Sessions Panel (shown when editing existing client) -->
+          <!-- Renewal / Add Sessions Panel (shown when editing existing client) -->
           <div v-if="editingClientId" class="p-4 rounded-2xl theme-bg-soft border theme-border space-y-3">
             <div class="flex items-center justify-between">
               <div class="text-sm font-black theme-text">💳 學員續約 / 新增堂數</div>
@@ -1466,26 +1472,32 @@
                 </button>
               </div>
 
-              <!-- Equipment Gallery Quick Picker -->
-              <div>
-                <div class="text-[0.7rem] font-bold text-slate-500 dark:text-slate-400 mb-1.5">
-                  快速選取器材圖庫（點擊帶出器材與對應圖示）：
-                </div>
-                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-                  <button
-                    v-for="eq in equipmentLibrary"
-                    :key="eq.id"
-                    type="button"
-                    @click="selectEquipmentFromLibrary(ex, eq)"
-                    class="shrink-0 p-1.5 rounded-2xl border flex items-center gap-1.5 transition active:scale-95"
-                    :class="ex.equipmentId === eq.id && !ex.customPhoto
-                      ? 'theme-border theme-bg-soft'
-                      : 'border-slate-200/70 dark:border-white/10 bg-white/60 dark:bg-slate-800/60'"
-                  >
-                    <img :src="eq.img" :alt="eq.name" class="w-7 h-7 rounded-lg object-cover" />
-                    <span class="text-[0.72rem] font-bold pr-1">{{ eq.name }}</span>
-                  </button>
-                </div>
+              <!-- Equipment Dropdown Selector + Custom Equipment Option -->
+              <div class="space-y-2">
+                <label class="block text-[0.7rem] font-bold text-slate-500 dark:text-slate-400">
+                  選取器材（預設為「徒手/自重」，亦可選擇「自填」輸入自訂器材）：
+                </label>
+                <select
+                  :value="ex.equipmentId || 'bodyweight_self'"
+                  @change="onEquipmentDropdownChange(ex, $event.target.value)"
+                  class="ios-input w-full px-3 py-2 rounded-2xl text-xs font-bold"
+                >
+                  <option v-for="eq in equipmentLibrary" :key="eq.id" :value="eq.id">
+                    {{ eq.name }}
+                  </option>
+                  <option value="__custom__">✏️ 自填器材...</option>
+                </select>
+                <transition name="accordion">
+                  <div v-if="(ex.equipmentId || 'bodyweight_self') === '__custom__'">
+                    <input
+                      v-model.trim="ex.customEquipmentName"
+                      @input="onCustomEquipmentInput(ex)"
+                      type="text"
+                      placeholder="請輸入自訂器材名稱（例：反向划船機、戰繩、雪橇車）"
+                      class="ios-input w-full px-3 py-2 rounded-xl text-xs font-bold"
+                    />
+                  </div>
+                </transition>
               </div>
 
               <!-- Equipment Image Preview + Name + Camera Upload -->
@@ -1625,7 +1637,6 @@
           </div>
 
           <div class="space-y-3">
-            <!-- Client Select or Custom Input -->
             <div>
               <label class="block text-xs font-bold mb-1">選擇學員 *</label>
               <select
@@ -1647,7 +1658,6 @@
               />
             </div>
 
-            <!-- Date & Time -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div class="min-w-0 overflow-hidden">
                 <label class="block text-xs font-bold mb-1">上課日期 *</label>
@@ -1714,7 +1724,6 @@
           </div>
 
           <div class="space-y-2.5">
-            <!-- Universal .ics (Works on iOS Apple Calendar, Android, macOS, Windows Outlook) -->
             <button
               @click="downloadSingleICS(syncModal.item)"
               class="btn-theme w-full py-3.5 px-4 rounded-2xl text-left flex items-center justify-between gap-3"
@@ -1726,7 +1735,6 @@
               <span class="text-lg">➔</span>
             </button>
 
-            <!-- Google Calendar Direct Deep Link -->
             <a
               :href="buildGoogleCalendarUrl(syncModal.item)"
               target="_blank"
@@ -1740,7 +1748,6 @@
               <span class="text-base">↗</span>
             </a>
 
-            <!-- Outlook Calendar Direct Deep Link -->
             <a
               :href="buildOutlookCalendarUrl(syncModal.item)"
               target="_blank"
@@ -1807,12 +1814,42 @@
         </div>
       </div>
     </transition>
+
+    <!-- ==================== MODAL 8: Single-Session Pure Text Export Modal ==================== -->
+    <transition name="modal-pop">
+      <div v-if="singleLogTextModal.show" @click.self="singleLogTextModal.show = false" class="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="modal-box ios-glass-strong rounded-3xl w-full max-w-lg p-5 sm:p-6 space-y-3.5 max-h-[88vh] flex flex-col">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-black">📝 單次訓練日誌文字輸出</h3>
+              <p class="text-[0.7rem] text-slate-500 dark:text-slate-400">純文字內容輸出（不含圖表與檔案），可直接複製傳送給學員</p>
+            </div>
+            <button @click="singleLogTextModal.show = false" class="btn-glass w-8 h-8 rounded-xl text-sm font-bold">✕</button>
+          </div>
+
+          <textarea
+            v-model="singleLogTextModal.text"
+            rows="14"
+            readonly
+            class="ios-input w-full flex-1 p-3.5 rounded-2xl text-xs leading-relaxed font-mono resize-none"
+          ></textarea>
+
+          <div class="flex gap-2.5 pt-1">
+            <button @click="copySingleLogText" type="button" class="btn-theme flex-1 py-2.5 rounded-2xl text-xs font-extrabold">
+              📋 {{ singleLogTextModal.copied ? '已複製文字！' : '一鍵複製文字內容' }}
+            </button>
+            <button @click="singleLogTextModal.show = false" type="button" class="btn-glass px-5 py-2.5 rounded-2xl text-xs font-bold">
+              關閉
+            </button>
+          </div>
+        </div>
+      </div>
+    </transition>
   </div>
 
   <script>
     const { createApp, ref, computed, onMounted, onUnmounted } = Vue;
 
-    // Helper: Format local Date to YYYY-MM-DD (avoids UTC timezone shift bug)
     function toLocalDateStr(d) {
       const y = d.getFullYear();
       const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -1828,7 +1865,6 @@
       return `${String(nh).padStart(2, '0')}:${String(nm).padStart(2, '0')}`;
     }
 
-    // Helper: Build crisp SVG Data URI icons for built-in gym equipment library
     function makeEquipSvg(label, accent, symbolPath) {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
         <defs>
@@ -1858,6 +1894,7 @@
       { id: 'pecdeck', name: '蝴蝶機', img: makeEquipSvg('蝴蝶機', '#ef4444', '<line x1="60" y1="24" x2="60" y2="82"/><path d="M30 34 C24 52 34 66 48 66"/><path d="M90 34 C96 52 86 66 72 66"/>') },
       { id: 'cable', name: '龍門架', img: makeEquipSvg('龍門架', '#3b82f6', '<polyline points="24,82 24,24 96,24 96,82"/><line x1="24" y1="42" x2="54" y2="62"/><line x1="96" y1="42" x2="66" y2="62"/>') },
       { id: 'kettlebell', name: '壺鈴', img: makeEquipSvg('壺鈴', '#eab308', '<path d="M44 42 C44 24 76 24 76 42"/><circle cx="60" cy="62" r="22" fill="#eab308"/>') },
+      { id: 'bodyweight_self', name: '徒手/自重', img: makeEquipSvg('徒手/自重', '#10b981', '<circle cx="60" cy="28" r="8.5" fill="#10b981"/><path d="M38 50 L60 44 L82 50"/><path d="M60 44 L60 70 M46 84 L60 70 L74 84"/>') },
       { id: 'bodyweight', name: '徒手核心', img: makeEquipSvg('徒手核心', '#06b6d4', '<circle cx="60" cy="30" r="9" fill="#06b6d4"/><path d="M36 52 L60 46 L84 52"/><path d="M60 46 L60 72 M46 84 L60 72 L74 84"/>') }
     ];
 
@@ -1881,7 +1918,7 @@
 
     createApp({
       setup() {
-        const currentTab = ref('clients'); // 'clients' | 'schedule'
+        const currentTab = ref('clients');
         const clients = ref([]);
         const schedules = ref([]);
         const selectedClientId = ref(null);
@@ -1908,20 +1945,19 @@
         const syncModal = ref({ show: false, item: null });
 
         const lightbox = ref({ show: false, src: '', title: '' });
+        const singleLogTextModal = ref({ show: false, text: '', copied: false });
 
-        // Notification / Reminder state
         const notifPermission = ref('Notification' in window ? Notification.permission : 'unsupported');
         const reminderBanner = ref({ show: false, title: '', body: '', countTag: '' });
         let reminderIntervalId = null;
         let cloudPollIntervalId = null;
         let cloudPushTimer = null;
 
-        // Cross-device Cloud Sync state (Firebase Realtime Database REST)
         const cloudSync = ref({
           enabled: false,
           dbUrl: '',
           roomId: '',
-          status: 'idle', // 'idle' | 'syncing' | 'synced' | 'error'
+          status: 'idle',
           lastSyncedText: '',
           errorMsg: '',
           savedChecks: 0
@@ -1937,7 +1973,6 @@
           return '待機中';
         });
 
-        // Calendar navigation state
         const nowInit = new Date();
         const todayDateStr = ref(toLocalDateStr(nowInit));
         const tomorrowDateStr = ref(toLocalDateStr(new Date(nowInit.getFullYear(), nowInit.getMonth(), nowInit.getDate() + 1)));
@@ -1967,7 +2002,7 @@
           return {
             name: '',
             nickname: '',
-            purchasedSessions: 12,
+            purchasedSessions: 8,
             usedSessions: 0,
             contact: '',
             expiryDate: '',
@@ -1986,8 +2021,8 @@
         function createEmptyExercise() {
           return {
             id: 'ex_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-            equipmentId: 'dumbbell',
-            equipmentType: '啞鈴',
+            equipmentId: 'bodyweight_self',
+            equipmentType: '徒手/自重',
             customPhoto: '',
             name: '',
             machineSetting: '',
@@ -2032,7 +2067,6 @@
           return '尚未授權';
         });
 
-        // Calendar computed properties
         const calYear = computed(() => calViewDate.value.getFullYear());
         const calMonth = computed(() => calViewDate.value.getMonth());
 
@@ -2086,7 +2120,6 @@
             .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
         });
 
-        // Helper: Normalize data pulled from Firebase RTDB (Firebase strips empty arrays like logs:[], goals:[])
         function toSafeArray(val) {
           if (Array.isArray(val)) return val.filter(Boolean);
           if (val && typeof val === 'object') return Object.values(val).filter(Boolean);
@@ -2116,7 +2149,6 @@
           return toSafeArray(raw).map(normalizeClient).filter(Boolean);
         }
 
-        // Persistence
         function loadAll() {
           try {
             const rawClients = localStorage.getItem(STORAGE_KEY_CLIENTS);
@@ -2187,7 +2219,6 @@
           if (!skipCloud) markLocalModifiedAndPush();
         }
 
-        // ==================== Cross-Device Cloud Sync Engine ====================
         function saveCloudConfig() {
           try {
             localStorage.setItem(STORAGE_KEY_CLOUD_CFG, JSON.stringify({
@@ -2263,14 +2294,12 @@
 
           cloudSync.value.errorMsg = '';
           try {
-            // Phase 1 (Lightweight ~13 bytes): Check remote updatedAt timestamp first unless force=true
             if (!force) {
               const tsRes = await fetch(tsUrl, { method: 'GET', cache: 'no-store' });
               if (!tsRes.ok) throw new Error('HTTP ' + tsRes.status);
               const remoteTsRaw = await tsRes.json();
 
               if (remoteTsRaw === null || remoteTsRaw === undefined) {
-                // Cloud is empty: upload local data if any exists, no full GET needed
                 if (clients.value.length > 0 || schedules.value.length > 0) {
                   return await pushToCloud();
                 }
@@ -2281,7 +2310,6 @@
 
               const remoteTs = Number(remoteTsRaw || 0);
               if (remoteTs === localUpdatedAt.value) {
-                // Identical version -> skip full JSON download completely (saves 99%+ traffic)
                 cloudSync.value.savedChecks = (cloudSync.value.savedChecks || 0) + 1;
                 cloudSync.value.status = 'synced';
                 cloudSync.value.lastSyncedText = '已是最新 ' + formatNowTime();
@@ -2289,12 +2317,10 @@
               }
 
               if (localUpdatedAt.value > remoteTs) {
-                // Local is newer -> push directly without downloading old remote payload
                 return await pushToCloud();
               }
             }
 
-            // Phase 2: Only download full JSON when remoteTs > localUpdatedAt (or force === true)
             cloudSync.value.status = 'syncing';
             const res = await fetch(url, { method: 'GET', cache: 'no-store' });
             if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -2487,7 +2513,6 @@
           applySettings();
         }
 
-        // ==================== Client & Renewal Helpers ====================
         function selectClient(id) {
           selectedClientId.value = id;
           const c = clients.value.find(item => item.id === id);
@@ -2613,7 +2638,6 @@
           saveClientsToStorage();
         }
 
-        // ==================== Training Log Helpers ====================
         function toggleLogExpand(logId) {
           const idx = expandedLogIds.value.indexOf(logId);
           if (idx === -1) expandedLogIds.value.push(logId);
@@ -2629,8 +2653,97 @@
         function selectEquipmentFromLibrary(ex, eq) {
           ex.equipmentId = eq.id;
           ex.equipmentType = eq.name;
+          ex.customEquipmentName = '';
           ex.customPhoto = '';
           if (!ex.name) ex.name = eq.name;
+        }
+
+        function onEquipmentDropdownChange(ex, val) {
+          if (val === '__custom__') {
+            ex.equipmentId = '__custom__';
+            const prevCustom = ex.customEquipmentName || (ex.equipmentType && !EQUIPMENT_LIBRARY.some(e => e.name === ex.equipmentType) ? ex.equipmentType : '');
+            ex.customEquipmentName = prevCustom;
+            ex.equipmentType = prevCustom || '自填器材';
+            return;
+          }
+          const found = EQUIPMENT_LIBRARY.find(e => e.id === val) || EQUIPMENT_LIBRARY[0];
+          ex.equipmentId = found.id;
+          ex.equipmentType = found.name;
+          ex.customEquipmentName = '';
+          if (!ex.name || EQUIPMENT_LIBRARY.some(e => e.name === ex.name)) {
+            ex.name = found.name;
+          }
+        }
+
+        function onCustomEquipmentInput(ex) {
+          const typed = (ex.customEquipmentName || '').trim();
+          ex.equipmentType = typed || '自填器材';
+          if (typed && (!ex.name || EQUIPMENT_LIBRARY.some(e => e.name === ex.name))) {
+            ex.name = typed;
+          }
+        }
+
+        function buildSingleLogPlainText(log, client, idx = 0) {
+          const sessionNo = log.sessionNumber || ((client && client.logs ? client.logs.length : 1) - idx);
+          const clientName = client && client.name ? client.name : '學員';
+          const lines = [
+            `【${clientName}】第 ${sessionNo} 堂訓練日誌`,
+            `日期：${log.date || '-'}`,
+            `訓練部位：${log.bodyPart || '全身訓練'}`,
+            log.condition ? `課前狀態：${log.condition}` : '',
+            `當堂總訓練量：${calcLogVolume(log).toLocaleString()} kg`,
+            `----------------------------------------`
+          ].filter(Boolean);
+
+          (log.exercises || []).forEach((ex, eIdx) => {
+            const equipLabel = ex.equipmentType || (ex.equipmentId === 'bodyweight_self' ? '徒手/自重' : '');
+            lines.push(`${eIdx + 1}. ${ex.name || '未命名動作'}${equipLabel ? `（器材：${equipLabel}）` : ''}`);
+            if (ex.machineSetting) {
+              lines.push(`   器材刻度：${ex.machineSetting}`);
+            }
+            (ex.sets || []).forEach((s, sIdx) => {
+              lines.push(`   Set ${sIdx + 1}：${s.weight ?? 0} ${ex.unit || 'kg'} × ${s.reps ?? 0} 下（RPE ${s.rpe || '-'}）`);
+            });
+            if (ex.notes) {
+              lines.push(`   動作備註：${ex.notes}`);
+            }
+          });
+
+          if (log.summaryNotes) {
+            lines.push(`----------------------------------------`);
+            lines.push(`課後總結：${log.summaryNotes}`);
+          }
+
+          return lines.join('\n');
+        }
+
+        function openSingleLogTextModal(log, client, idx = 0) {
+          singleLogTextModal.value = {
+            show: true,
+            text: buildSingleLogPlainText(log, client, idx),
+            copied: false
+          };
+        }
+
+        async function copySingleLogText() {
+          const txt = singleLogTextModal.value.text || '';
+          if (!txt) return;
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              await navigator.clipboard.writeText(txt);
+            } else {
+              const ta = document.createElement('textarea');
+              ta.value = txt;
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand('copy');
+              document.body.removeChild(ta);
+            }
+            singleLogTextModal.value.copied = true;
+            setTimeout(() => { singleLogTextModal.value.copied = false; }, 2000);
+          } catch (e) {
+            alert('複製失敗，請手動選取文字複製。');
+          }
         }
 
         function handleEquipmentPhoto(event, ex) {
@@ -2756,7 +2869,6 @@
           saveClientsToStorage();
         }
 
-        // ==================== Schedule & Cross-Platform Calendar Sync ====================
         function changeCalMonth(delta) {
           calViewDate.value = new Date(calYear.value, calMonth.value + delta, 1);
         }
@@ -2858,11 +2970,6 @@
             .replace(/\n/g, '\\n');
         }
 
-        function toICSDateTimeLocal(dateStr, timeStr) {
-          // YYYYMMDDTHHMMSS (Floating local time - works accurately across iOS/Android/Windows/macOS)
-          return dateStr.replace(/-/g, '') + 'T' + timeStr.replace(/:/g, '') + '00';
-        }
-
         function toICSDateTimeUTC(dateStr, timeStr) {
           const [y, m, d] = dateStr.split('-').map(Number);
           const [hh, mm] = timeStr.split(':').map(Number);
@@ -2956,7 +3063,6 @@
           return `https://outlook.live.com/calendar/0/deeplink/compose?subject=${subject}&startdt=${encodeURIComponent(startIso)}&enddt=${encodeURIComponent(endIso)}&body=${body}&location=${loc}`;
         }
 
-        // ==================== Tomorrow Schedule Notification Engine ====================
         async function requestNotificationPermission() {
           if (!('Notification' in window)) {
             notifPermission.value = 'unsupported';
@@ -2976,7 +3082,6 @@
             ? list.map(s => `• ${s.startTime} ~ ${s.endTime}｜${s.clientName}${s.topic ? '（' + s.topic + '）' : ''}`).join('\n')
             : '目前明天尚無排課（測試通知運作正常！）';
 
-          // 1. In-app iOS glass banner
           reminderBanner.value = {
             show: true,
             title,
@@ -2984,7 +3089,6 @@
             countTag: isTest ? '測試推播' : `第 ${countIndex} / ${maxCount} 次提醒`
           };
 
-          // 2. Native OS / Browser Notification if granted
           if ('Notification' in window && Notification.permission === 'granted') {
             try {
               const n = new Notification(title, {
@@ -3025,7 +3129,6 @@
 
           if (state.count >= maxCount) return;
 
-          // First alert fires immediately once time >= reminderTime; subsequent alerts wait 30 minutes
           const minGapMs = 30 * 60 * 1000;
           if (state.count === 0 || (Date.now() - state.lastAt) >= minGapMs) {
             state.count += 1;
@@ -3047,7 +3150,6 @@
           selectCalendarDate(tomorrowDateStr.value);
         }
 
-        // ==================== Visual PDF Export (Charts + Full Logs + Progress Loader) ====================
         function sleep(ms) {
           return new Promise(resolve => setTimeout(resolve, ms));
         }
@@ -3392,7 +3494,6 @@
         }
 
         onMounted(() => {
-          // Detect iOS Home Screen standalone mode for guaranteed top notch clearance
           const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
           if (isStandalone) {
             document.documentElement.classList.add('ios-standalone');
@@ -3444,6 +3545,7 @@
           scheduleForm,
           syncModal,
           lightbox,
+          singleLogTextModal,
           pdfExport,
           notifPermission,
           notifPermissionText,
@@ -3470,6 +3572,10 @@
           toggleLogExpand,
           getEquipmentPreview,
           selectEquipmentFromLibrary,
+          onEquipmentDropdownChange,
+          onCustomEquipmentInput,
+          openSingleLogTextModal,
+          copySingleLogText,
           handleEquipmentPhoto,
           openLightbox,
           openLogModal,
